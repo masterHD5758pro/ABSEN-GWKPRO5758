@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Input Absen Manual - Admin GWK-OFFICE</title>
+  <title>Login &amp; Input Absen Manual - Admin GWK-OFFICE</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -13,6 +13,8 @@
       --border: #d1d5db;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
+      --secondary-bg: #f3f4f6;
+      --secondary-hover: #e5e7eb;
       --success-bg: #ecfdf5;
       --success-text: #065f46;
       --success-border: #a7f3d0;
@@ -33,7 +35,7 @@
       color: var(--text);
     }
 
-    .manual-absen-wrapper {
+    .card-wrapper {
       max-width: 540px;
       margin: 0 auto;
       background: var(--card);
@@ -43,26 +45,57 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
     }
 
-    .manual-absen-header {
+    .login-wrapper {
+      max-width: 400px;
+    }
+
+    .card-header {
       margin-bottom: 18px;
       border-bottom: 1px solid #f0f2f5;
       padding-bottom: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
     }
 
-    .manual-absen-header h2 {
+    .card-header h2 {
       margin: 0 0 4px;
       font-size: 1.2rem;
     }
 
-    .manual-absen-header p {
+    .card-header p {
       margin: 0;
       font-size: 0.88rem;
       color: var(--muted);
     }
 
+    .btn-logout {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--secondary-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-logout:hover {
+      background: var(--secondary-hover);
+    }
+
     .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
       gap: 14px;
     }
 
@@ -162,6 +195,10 @@
       border-color: var(--error-border);
     }
 
+    .is-hidden {
+      display: none !important;
+    }
+
     @media (max-width: 520px) {
       .form-grid {
         grid-template-columns: 1fr;
@@ -170,25 +207,49 @@
   </style>
 </head>
 <body>
-  <section class="manual-absen-wrapper" aria-labelledby="manualAbsenTitle">
-    <div class="manual-absen-header">
-      <h2 id="manualAbsenTitle">Koreksi / Input Absen Manual</h2>
-      <p>Gunakan form ini jika karyawan salah memilih tipe absen (Berangkat / Pulang) pada tanggal tertentu.</p>
+  <!-- ==================== GERBANG LOGIN ADMIN ==================== -->
+  <section id="adminLoginGate" class="card-wrapper login-wrapper" aria-labelledby="adminLoginTitle">
+    <div class="card-header">
+      <div>
+        <h2 id="adminLoginTitle">Login Admin GWK-OFFICE</h2>
+        <p>Masukkan PIN admin untuk membuka form koreksi absensi.</p>
+      </div>
+    </div>
+
+    <form id="adminLoginForm" class="form-stack" novalidate>
+      <div class="form-group">
+        <label for="loginAdminPin">PIN Admin</label>
+        <input
+          type="password"
+          id="loginAdminPin"
+          name="loginAdminPin"
+          placeholder="Masukkan PIN admin"
+          autocomplete="current-password"
+          required
+        />
+        <span class="hint-text">PIN diverifikasi langsung melalui server Google Apps Script.</span>
+      </div>
+
+      <button type="submit" id="btnAdminLogin" class="btn-submit">
+        Masuk ke Panel Admin
+      </button>
+    </form>
+
+    <div id="adminLoginStatus" class="status-box" role="alert" aria-live="polite"></div>
+  </section>
+
+  <!-- ==================== PANEL KOREKSI ABSEN MANUAL ==================== -->
+  <section id="adminPanelSection" class="card-wrapper is-hidden" aria-labelledby="manualAbsenTitle">
+    <div class="card-header">
+      <div>
+        <h2 id="manualAbsenTitle">Koreksi / Input Absen Manual</h2>
+        <p>Gunakan form ini jika karyawan salah memilih tipe absen (Berangkat / Pulang) pada tanggal tertentu.</p>
+      </div>
+      <button type="button" id="btnAdminLogout" class="btn-logout">Keluar</button>
     </div>
 
     <form id="adminManualAbsenForm" class="form-grid" novalidate>
-      <div class="form-group">
-        <label for="adminPin">PIN Admin</label>
-        <input
-          type="password"
-          id="adminPin"
-          name="adminPin"
-          placeholder="Masukkan PIN admin"
-          required
-        />
-      </div>
-
-      <div class="form-group">
+      <div class="form-group full-width">
         <label for="employeeSelect">Pilih Karyawan</label>
         <select id="employeeSelect">
           <option value="">-- Memuat daftar karyawan... --</option>
@@ -254,11 +315,18 @@
   </section>
 
   <script>
-    // Ganti dengan URL Web App Google Apps Script kamu yang sudah di-deploy
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwjkTL9Hhu1-y1INAtm-_fYTlB9VupmwmixFOaaRHZyLi90SMWtCh3a14azzpUF9qyf/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4upYUXRYGWlGDnwQafq6fdoUiFCIC1pHJX8cW_reUTUd6oAHAInNPBtgfuggyDiqq/exec";
+    const ADMIN_SESSION_KEY = "gwk_admin_pin_session";
 
+    const loginGateEl = document.getElementById("adminLoginGate");
+    const loginFormEl = document.getElementById("adminLoginForm");
+    const loginPinEl = document.getElementById("loginAdminPin");
+    const loginBtnEl = document.getElementById("btnAdminLogin");
+    const loginStatusEl = document.getElementById("adminLoginStatus");
+
+    const panelSectionEl = document.getElementById("adminPanelSection");
+    const logoutBtnEl = document.getElementById("btnAdminLogout");
     const formEl = document.getElementById("adminManualAbsenForm");
-    const pinEl = document.getElementById("adminPin");
     const employeeSelectEl = document.getElementById("employeeSelect");
     const employeeIdEl = document.getElementById("employeeId");
     const dateEl = document.getElementById("manualDate");
@@ -269,7 +337,8 @@
     const submitBtnEl = document.getElementById("btnSubmitManual");
     const statusBoxEl = document.getElementById("manualAbsenStatus");
 
-    // Set default tanggal ke hari ini (format YYYY-MM-DD lokal)
+    let daftarKaryawanSudahDimuat = false;
+
     function setDefaultDate() {
       const now = new Date();
       const yyyy = now.getFullYear();
@@ -278,10 +347,113 @@
       dateEl.value = `${yyyy}-${mm}-${dd}`;
     }
 
-    function showStatus(type, message) {
-      statusBoxEl.className = `status-box show ${type}`;
-      statusBoxEl.textContent = message;
+    function showStatus(el, type, message) {
+      el.className = `status-box show ${type}`;
+      el.textContent = message;
     }
+
+    function clearStatus(el) {
+      el.className = "status-box";
+      el.textContent = "";
+    }
+
+    function getSavedAdminPin() {
+      return (sessionStorage.getItem(ADMIN_SESSION_KEY) || "").trim();
+    }
+
+    function saveAdminPin(pin) {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, pin);
+    }
+
+    function clearAdminPin() {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    }
+
+    async function verifyAdminPinWithServer(pin) {
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify({
+          action: "admin_login",
+          adminPin: pin
+        })
+      });
+      return response.json();
+    }
+
+    async function openAdminPanel(pin) {
+      saveAdminPin(pin);
+      loginGateEl.classList.add("is-hidden");
+      panelSectionEl.classList.remove("is-hidden");
+      clearStatus(loginStatusEl);
+      clearStatus(statusBoxEl);
+
+      if (!daftarKaryawanSudahDimuat) {
+        await muatDaftarKaryawan();
+        daftarKaryawanSudahDimuat = true;
+      }
+    }
+
+    function lockAdminPanel(pesanInfo) {
+      clearAdminPin();
+      loginPinEl.value = "";
+      panelSectionEl.classList.add("is-hidden");
+      loginGateEl.classList.remove("is-hidden");
+      clearStatus(statusBoxEl);
+      if (pesanInfo) {
+        showStatus(loginStatusEl, "error", pesanInfo);
+      } else {
+        clearStatus(loginStatusEl);
+      }
+    }
+
+    loginFormEl.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const pin = loginPinEl.value.trim();
+
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbw...")) {
+        showStatus(loginStatusEl, "error", "URL Google Apps Script belum diisi pada variabel APPS_SCRIPT_URL.");
+        return;
+      }
+
+      if (!pin) {
+        showStatus(loginStatusEl, "error", "Silakan masukkan PIN Admin terlebih dahulu.");
+        loginPinEl.focus();
+        return;
+      }
+
+      loginBtnEl.disabled = true;
+      loginBtnEl.textContent = "Memverifikasi...";
+      clearStatus(loginStatusEl);
+
+      try {
+        const result = await verifyAdminPinWithServer(pin);
+        if (result && result.result === "success") {
+          await openAdminPanel(pin);
+        } else {
+          showStatus(loginStatusEl, "error", (result && result.message) || "PIN Admin salah!");
+          loginPinEl.focus();
+          loginPinEl.select();
+        }
+      } catch (err) {
+        showStatus(
+          loginStatusEl,
+          "error",
+          "Gagal menghubungi server: " +
+            err.message +
+            ". Pastikan Web App Apps Script sudah di-deploy dengan akses 'Anyone' (Siapa saja)."
+        );
+      } finally {
+        loginBtnEl.disabled = false;
+        loginBtnEl.textContent = "Masuk ke Panel Admin";
+      }
+    });
+
+    logoutBtnEl.addEventListener("click", function () {
+      lockAdminPanel("");
+    });
 
     employeeSelectEl.addEventListener("change", function () {
       if (this.value) {
@@ -300,7 +472,12 @@
     formEl.addEventListener("submit", async function (e) {
       e.preventDefault();
 
-      const adminPin = pinEl.value.trim();
+      const adminPin = getSavedAdminPin();
+      if (!adminPin) {
+        lockAdminPanel("Sesi login admin berakhir. Silakan masukkan PIN kembali.");
+        return;
+      }
+
       const employeeId = employeeIdEl.value.trim().toUpperCase();
       const date = dateEl.value;
       const time = timeEl.value || "08:00:00";
@@ -308,13 +485,13 @@
       const mode = modeEl.value;
       const note = noteEl.value.trim() || "Input manual oleh admin";
 
-      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbx...")) {
-        showStatus("error", "URL Google Apps Script belum diisi pada variabel APPS_SCRIPT_URL.");
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbw...")) {
+        showStatus(statusBoxEl, "error", "URL Google Apps Script belum diisi pada variabel APPS_SCRIPT_URL.");
         return;
       }
 
-      if (!adminPin || !employeeId || !date || !type) {
-        showStatus("error", "Mohon lengkapi PIN Admin, ID Karyawan, Tanggal, dan Tipe Absen.");
+      if (!employeeId || !date || !type) {
+        showStatus(statusBoxEl, "error", "Mohon lengkapi ID Karyawan, Tanggal, dan Tipe Absen.");
         return;
       }
 
@@ -331,11 +508,9 @@
 
       submitBtnEl.disabled = true;
       submitBtnEl.textContent = "Menyimpan...";
-      statusBoxEl.className = "status-box";
-      statusBoxEl.textContent = "";
+      clearStatus(statusBoxEl);
 
       try {
-        // Menggunakan text/plain agar menghindari preflight OPTIONS CORS pada Google Apps Script
         const response = await fetch(APPS_SCRIPT_URL, {
           method: "POST",
           headers: {
@@ -347,13 +522,19 @@
         const result = await response.json();
 
         if (result && result.result === "success") {
-          showStatus("success", result.message || "Input manual berhasil disimpan.");
+          showStatus(statusBoxEl, "success", result.message || "Input manual berhasil disimpan.");
           noteEl.value = "";
         } else {
-          showStatus("error", (result && result.message) || "Gagal menyimpan input manual.");
+          const msg = (result && result.message) || "Gagal menyimpan input manual.";
+          if (msg.toLowerCase().includes("pin admin")) {
+            lockAdminPanel("PIN Admin tidak valid atau sudah berubah. Silakan login ulang.");
+            return;
+          }
+          showStatus(statusBoxEl, "error", msg);
         }
       } catch (err) {
         showStatus(
+          statusBoxEl,
           "error",
           "Gagal membaca respons server: " +
             err.message +
@@ -365,9 +546,8 @@
       }
     });
 
-    setDefaultDate();
     async function muatDaftarKaryawan() {
-      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbx...")) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbw...")) {
         employeeSelectEl.innerHTML = '<option value="">-- Pilih cepat atau ketik ID --</option>';
         return;
       }
@@ -392,8 +572,31 @@
       }
     }
 
-    setDefaultDate();
-    muatDaftarKaryawan();
+    async function initAdminPage() {
+      setDefaultDate();
+      const savedPin = getSavedAdminPin();
+      if (!savedPin) {
+        return;
+      }
+
+      loginBtnEl.disabled = true;
+      loginBtnEl.textContent = "Memeriksa sesi...";
+      try {
+        const result = await verifyAdminPinWithServer(savedPin);
+        if (result && result.result === "success") {
+          await openAdminPanel(savedPin);
+        } else {
+          lockAdminPanel("");
+        }
+      } catch (err) {
+        clearAdminPin();
+      } finally {
+        loginBtnEl.disabled = false;
+        loginBtnEl.textContent = "Masuk ke Panel Admin";
+      }
+    }
+
+    initAdminPage();
   </script>
 </body>
 </html>
