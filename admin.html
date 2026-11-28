@@ -211,19 +211,19 @@
   <section id="adminLoginGate" class="card-wrapper login-wrapper" aria-labelledby="adminLoginTitle">
     <div class="card-header">
       <div>
-        <h2 id="adminLoginTitle">Login Admin GWK-OFFICE</h2>
-        <p>Masukkan PIN admin untuk membuka form koreksi absensi.</p>
+        <h2 id="adminLoginTitle">Login Admin GWKPRO5758</h2>
+        <p>Masukkan Angka Wangsitmu untuk membuka form koreksi absensi.</p>
       </div>
     </div>
 
     <form id="adminLoginForm" class="form-stack" novalidate>
       <div class="form-group">
-        <label for="loginAdminPin">PIN Admin</label>
+        <label for="loginAdminPin">ANGKA WANGSIT</label>
         <input
           type="password"
           id="loginAdminPin"
           name="loginAdminPin"
-          placeholder="Masukkan PIN admin"
+          placeholder="Masukkan Angka QiuQiu"
           autocomplete="current-password"
           required
         />
@@ -419,7 +419,7 @@
       }
 
       if (!pin) {
-        showStatus(loginStatusEl, "error", "Silakan masukkan PIN Admin terlebih dahulu.");
+        showStatus(loginStatusEl, "error", "Silakan masukkan Angka Wangsit terlebih dahulu.");
         loginPinEl.focus();
         return;
       }
@@ -433,7 +433,7 @@
         if (result && result.result === "success") {
           await openAdminPanel(pin);
         } else {
-          showStatus(loginStatusEl, "error", (result && result.message) || "PIN Admin salah!");
+          showStatus(loginStatusEl, "error", (result && result.message) || "SALAH, Angkamu ora QiuQiu!");
           loginPinEl.focus();
           loginPinEl.select();
         }
@@ -527,7 +527,7 @@
         } else {
           const msg = (result && result.message) || "Gagal menyimpan input manual.";
           if (msg.toLowerCase().includes("pin admin")) {
-            lockAdminPanel("PIN Admin tidak valid atau sudah berubah. Silakan login ulang.");
+            lockAdminPanel("Kode QiuQiu tidak valid atau sudah berubah. Silakan login ulang.");
             return;
           }
           showStatus(statusBoxEl, "error", msg);
