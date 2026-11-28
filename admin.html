@@ -15,6 +15,10 @@
       --primary-hover: #1d4ed8;
       --secondary-bg: #f3f4f6;
       --secondary-hover: #e5e7eb;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --danger-soft-bg: #fef2f2;
+      --danger-soft-border: #fecaca;
       --success-bg: #ecfdf5;
       --success-text: #065f46;
       --success-border: #a7f3d0;
@@ -35,9 +39,15 @@
       color: var(--text);
     }
 
-    .card-wrapper {
-      max-width: 540px;
+    .page-container {
+      max-width: 680px;
       margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card-wrapper {
       background: var(--card);
       border: 1px solid #e5e7eb;
       border-radius: 12px;
@@ -47,6 +57,8 @@
 
     .login-wrapper {
       max-width: 400px;
+      width: 100%;
+      margin: 0 auto;
     }
 
     .card-header {
@@ -59,18 +71,26 @@
       gap: 12px;
     }
 
-    .card-header h2 {
+    .card-header h2,
+    .card-header h3 {
       margin: 0 0 4px;
-      font-size: 1.2rem;
+      font-size: 1.15rem;
     }
 
     .card-header p {
       margin: 0;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: var(--muted);
     }
 
-    .btn-logout {
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary {
       padding: 6px 10px;
       font-size: 0.8rem;
       font-weight: 600;
@@ -83,8 +103,37 @@
       transition: background-color 0.15s ease;
     }
 
-    .btn-logout:hover {
+    .btn-secondary:hover:not(:disabled) {
       background: var(--secondary-hover);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-cancel-row {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--danger);
+      background: var(--danger-soft-bg);
+      border: 1px solid var(--danger-soft-border);
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-cancel-row:hover:not(:disabled) {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .btn-cancel-row:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .form-grid {
@@ -137,7 +186,7 @@
     }
 
     textarea {
-      min-height: 76px;
+      min-height: 72px;
       resize: vertical;
     }
 
@@ -170,10 +219,10 @@
     }
 
     .status-box {
-      margin-top: 16px;
-      padding: 12px 14px;
+      margin-top: 14px;
+      padding: 11px 14px;
       border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       line-height: 1.45;
       display: none;
       border: 1px solid transparent;
@@ -195,11 +244,78 @@
       border-color: var(--error-border);
     }
 
+    .history-table-wrap {
+      overflow-x: auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+    }
+
+    table.history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    table.history-table th,
+    table.history-table td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid #f0f2f5;
+      vertical-align: middle;
+    }
+
+    table.history-table th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    table.history-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.row-cancelled {
+      background: #fafafa;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-valid {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .badge-cancelled {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .history-empty {
+      padding: 18px;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+      background: #f9fafb;
+      border: 1px dashed #d1d5db;
+      border-radius: 8px;
+    }
+
     .is-hidden {
       display: none !important;
     }
 
-    @media (max-width: 520px) {
+    @media (max-width: 560px) {
       .form-grid {
         grid-template-columns: 1fr;
       }
@@ -238,81 +354,105 @@
     <div id="adminLoginStatus" class="status-box" role="alert" aria-live="polite"></div>
   </section>
 
-  <!-- ==================== PANEL KOREKSI ABSEN MANUAL ==================== -->
-  <section id="adminPanelSection" class="card-wrapper is-hidden" aria-labelledby="manualAbsenTitle">
-    <div class="card-header">
-      <div>
-        <h2 id="manualAbsenTitle">Koreksi / Input Absen Manual</h2>
-        <p>Gunakan form ini jika karyawan salah memilih tipe absen (Berangkat / Pulang) pada tanggal tertentu.</p>
-      </div>
-      <button type="button" id="btnAdminLogout" class="btn-logout">Keluar</button>
-    </div>
-
-    <form id="adminManualAbsenForm" class="form-grid" novalidate>
-      <div class="form-group full-width">
-        <label for="employeeSelect">Pilih Karyawan</label>
-        <select id="employeeSelect">
-          <option value="">-- Memuat daftar karyawan... --</option>
-        </select>
+  <!-- ==================== AREA PANEL ADMIN (FORM + RIWAYAT) ==================== -->
+  <div id="adminWorkspace" class="page-container is-hidden">
+    <!-- FORM KOREKSI / INPUT ABSEN MANUAL -->
+    <section class="card-wrapper" aria-labelledby="manualAbsenTitle">
+      <div class="card-header">
+        <div>
+          <h2 id="manualAbsenTitle">Koreksi / Input Absen Manual</h2>
+          <p>Pilih karyawan untuk melihat riwayat absennya, batalkan baris yang salah, lalu input data yang benar.</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btnAdminLogout" class="btn-secondary">Keluar</button>
+        </div>
       </div>
 
-      <div class="form-group full-width">
-        <label for="employeeId">ID Karyawan</label>
-        <input
-          type="text"
-          id="employeeId"
-          name="employeeId"
-          placeholder="Contoh: MKHBB001"
-          style="text-transform: uppercase;"
-          required
-        />
-        <span class="hint-text">Otomatis terisi saat memilih dari dropdown, atau ketik manual sesuai ID di database.</span>
+      <form id="adminManualAbsenForm" class="form-grid" novalidate>
+        <div class="form-group full-width">
+          <label for="employeeSelect">Pilih Karyawan</label>
+          <select id="employeeSelect">
+            <option value="">-- Memuat daftar karyawan... --</option>
+          </select>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="employeeId">ID Karyawan</label>
+          <input
+            type="text"
+            id="employeeId"
+            name="employeeId"
+            placeholder="Contoh: MKHBB001"
+            style="text-transform: uppercase;"
+            required
+          />
+          <span class="hint-text">Otomatis terisi saat memilih karyawan dari dropdown, atau ketik manual sesuai ID.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="manualDate">Tanggal Absen</label>
+          <input type="date" id="manualDate" name="date" required />
+        </div>
+
+        <div class="form-group">
+          <label for="manualTime">Jam Absen</label>
+          <input type="time" id="manualTime" name="time" step="1" value="08:00:00" required />
+        </div>
+
+        <div class="form-group">
+          <label for="manualType">Tipe Absen yang Benar</label>
+          <select id="manualType" name="type" required>
+            <option value="Berangkat">Berangkat</option>
+            <option value="Pulang">Pulang</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="correctionMode">Mode Penyimpanan</label>
+          <select id="correctionMode" name="mode">
+            <option value="insert_only">Simpan baris koreksi baru saja (aman)</option>
+            <option value="replace_wrong_type">Batalkan tipe lawan di tanggal sama &amp; simpan</option>
+          </select>
+          <span class="hint-text">Disarankan memakai <strong>Simpan baris koreksi baru saja</strong> bila Anda sudah membatalkan baris spesifik di bawah.</span>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="manualNote">Keterangan / Alasan Koreksi</label>
+          <textarea
+            id="manualNote"
+            name="note"
+            placeholder="Contoh: Salah pencet Pulang saat berangkat pagi, baris Pulang dibatalkan dan diinput Berangkat"
+          ></textarea>
+        </div>
+
+        <div class="form-group full-width">
+          <button type="submit" id="btnSubmitManual" class="btn-submit">
+            Simpan Input Manual
+          </button>
+        </div>
+      </form>
+
+      <div id="manualAbsenStatus" class="status-box" role="alert" aria-live="polite"></div>
+    </section>
+
+    <!-- RIWAYAT ABSEN KARYAWAN TERPILIH -->
+    <section class="card-wrapper" aria-labelledby="employeeHistoryTitle">
+      <div class="card-header">
+        <div>
+          <h3 id="employeeHistoryTitle">Riwayat Absen Karyawan</h3>
+          <p id="employeeHistorySubtitle">Pilih karyawan terlebih dahulu untuk menampilkan riwayat absensinya.</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btnRefreshHistory" class="btn-secondary" disabled>Refresh Riwayat</button>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label for="manualDate">Tanggal Absen</label>
-        <input type="date" id="manualDate" name="date" required />
+      <div id="historyStatusBox" class="status-box" role="alert" aria-live="polite"></div>
+      <div id="employeeHistoryContainer">
+        <div class="history-empty">Belum ada karyawan yang dipilih.</div>
       </div>
-
-      <div class="form-group">
-        <label for="manualTime">Jam Absen</label>
-        <input type="time" id="manualTime" name="time" step="1" value="08:00:00" required />
-      </div>
-
-      <div class="form-group">
-        <label for="manualType">Tipe Absen yang Benar</label>
-        <select id="manualType" name="type" required>
-          <option value="Berangkat">Berangkat</option>
-          <option value="Pulang">Pulang</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="correctionMode">Mode Penanganan</label>
-        <select id="correctionMode" name="mode">
-          <option value="replace_wrong_type">Batalkan tipe lawan &amp; simpan baru</option>
-          <option value="insert_bypass">Tambah baris baru saja (bypass)</option>
-        </select>
-      </div>
-
-      <div class="form-group full-width">
-        <label for="manualNote">Keterangan / Alasan Koreksi</label>
-        <textarea
-          id="manualNote"
-          name="note"
-          placeholder="Contoh: Salah pencet Pulang saat datang pagi, dikoreksi oleh admin"
-        ></textarea>
-      </div>
-
-      <div class="form-group full-width">
-        <button type="submit" id="btnSubmitManual" class="btn-submit">
-          Simpan Input Manual
-        </button>
-      </div>
-    </form>
-
-    <div id="manualAbsenStatus" class="status-box" role="alert" aria-live="polite"></div>
-  </section>
+    </section>
+  </div>
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw4upYUXRYGWlGDnwQafq6fdoUiFCIC1pHJX8cW_reUTUd6oAHAInNPBtgfuggyDiqq/exec";
@@ -324,7 +464,7 @@
     const loginBtnEl = document.getElementById("btnAdminLogin");
     const loginStatusEl = document.getElementById("adminLoginStatus");
 
-    const panelSectionEl = document.getElementById("adminPanelSection");
+    const workspaceEl = document.getElementById("adminWorkspace");
     const logoutBtnEl = document.getElementById("btnAdminLogout");
     const formEl = document.getElementById("adminManualAbsenForm");
     const employeeSelectEl = document.getElementById("employeeSelect");
@@ -337,7 +477,29 @@
     const submitBtnEl = document.getElementById("btnSubmitManual");
     const statusBoxEl = document.getElementById("manualAbsenStatus");
 
+    const historyTitleEl = document.getElementById("employeeHistoryTitle");
+    const historySubtitleEl = document.getElementById("employeeHistorySubtitle");
+    const refreshHistoryBtnEl = document.getElementById("btnRefreshHistory");
+    const historyStatusBoxEl = document.getElementById("historyStatusBox");
+    const historyContainerEl = document.getElementById("employeeHistoryContainer");
+
     let daftarKaryawanSudahDimuat = false;
+    let currentHistoryRows = [];
+    let historyDebounceTimer = null;
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isCancelledStatus(status) {
+      const upper = String(status || "").trim().toUpperCase();
+      return upper === "DIBATALKAN_SALAH_TIPE" || upper === "DIBATALKAN_ADMIN" || upper.startsWith("DIBATALKAN");
+    }
 
     function setDefaultDate() {
       const now = new Date();
@@ -386,22 +548,29 @@
     async function openAdminPanel(pin) {
       saveAdminPin(pin);
       loginGateEl.classList.add("is-hidden");
-      panelSectionEl.classList.remove("is-hidden");
+      workspaceEl.classList.remove("is-hidden");
       clearStatus(loginStatusEl);
       clearStatus(statusBoxEl);
+      clearStatus(historyStatusBoxEl);
 
       if (!daftarKaryawanSudahDimuat) {
         await muatDaftarKaryawan();
         daftarKaryawanSudahDimuat = true;
+      }
+
+      const activeId = employeeIdEl.value.trim().toUpperCase();
+      if (activeId) {
+        await muatRiwayatKaryawan(activeId);
       }
     }
 
     function lockAdminPanel(pesanInfo) {
       clearAdminPin();
       loginPinEl.value = "";
-      panelSectionEl.classList.add("is-hidden");
+      workspaceEl.classList.add("is-hidden");
       loginGateEl.classList.remove("is-hidden");
       clearStatus(statusBoxEl);
+      clearStatus(historyStatusBoxEl);
       if (pesanInfo) {
         showStatus(loginStatusEl, "error", pesanInfo);
       } else {
@@ -455,10 +624,115 @@
       lockAdminPanel("");
     });
 
-    employeeSelectEl.addEventListener("change", function () {
-      if (this.value) {
-        employeeIdEl.value = this.value.trim().toUpperCase();
+    function renderRiwayatTable(rows, employeeId) {
+      currentHistoryRows = Array.isArray(rows) ? rows.slice().reverse() : [];
+
+      if (!currentHistoryRows.length) {
+        historyContainerEl.innerHTML = `<div class="history-empty">Belum ada data riwayat absensi untuk ID <strong>${escapeHtml(employeeId)}</strong>.</div>`;
+        return;
       }
+
+      const bodyHtml = currentHistoryRows
+        .map((item) => {
+          const cancelled = isCancelledStatus(item.status);
+          const badgeClass = cancelled ? "badge badge-cancelled" : "badge badge-valid";
+          const rowClass = cancelled ? "row-cancelled" : "";
+          const actionCell = cancelled
+            ? `<span class="hint-text">Sudah dibatalkan</span>`
+            : `<button
+                 type="button"
+                 class="btn-cancel-row"
+                 data-row-number="${escapeHtml(item.rowNumber)}"
+                 data-employee-id="${escapeHtml(item.idKaryawan)}"
+                 data-date="${escapeHtml(item.tanggal)}"
+                 data-time="${escapeHtml(item.jam)}"
+                 data-type="${escapeHtml(item.tipeAbsensi)}"
+               >Batalkan Absen</button>`;
+
+          return `
+            <tr class="${rowClass}">
+              <td>#${escapeHtml(item.rowNumber)}</td>
+              <td>${escapeHtml(item.tanggal || "-")}</td>
+              <td>${escapeHtml(item.jam || "-")}</td>
+              <td><strong>${escapeHtml(item.tipeAbsensi || "-")}</strong></td>
+              <td>${escapeHtml(item.metode || "-")}</td>
+              <td><span class="${badgeClass}">${escapeHtml(item.status || "VALID")}</span></td>
+              <td>${escapeHtml(item.keterangan || "-")}</td>
+              <td>${actionCell}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      historyContainerEl.innerHTML = `
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Baris</th>
+                <th>Tanggal</th>
+                <th>Jam</th>
+                <th>Tipe</th>
+                <th>Metode</th>
+                <th>Status</th>
+                <th>Keterangan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function muatRiwayatKaryawan(rawId) {
+      const cleanId = String(rawId || "").trim().toUpperCase();
+      clearStatus(historyStatusBoxEl);
+
+      if (!cleanId) {
+        refreshHistoryBtnEl.disabled = true;
+        historyTitleEl.textContent = "Riwayat Absen Karyawan";
+        historySubtitleEl.textContent = "Pilih karyawan terlebih dahulu untuk menampilkan riwayat absensinya.";
+        historyContainerEl.innerHTML = `<div class="history-empty">Belum ada karyawan yang dipilih.</div>`;
+        return;
+      }
+
+      const selectedOpt = Array.from(employeeSelectEl.options).find(
+        (opt) => opt.value.toUpperCase() === cleanId
+      );
+      const labelKaryawan = selectedOpt ? selectedOpt.textContent : cleanId;
+
+      refreshHistoryBtnEl.disabled = false;
+      historyTitleEl.textContent = `Riwayat Absen - ${labelKaryawan}`;
+      historySubtitleEl.textContent = `Menampilkan catatan absensi untuk ID ${cleanId} (terbaru di atas).`;
+      historyContainerEl.innerHTML = `<div class="history-empty">Memuat riwayat absen ${escapeHtml(cleanId)}...</div>`;
+
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?id=${encodeURIComponent(cleanId)}`);
+        const data = await res.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error("Format respons riwayat tidak sesuai.");
+        }
+
+        renderRiwayatTable(data, cleanId);
+      } catch (err) {
+        historyContainerEl.innerHTML = `<div class="history-empty">Gagal memuat riwayat absen untuk ${escapeHtml(cleanId)}.</div>`;
+        showStatus(historyStatusBoxEl, "error", "Gagal mengambil riwayat absen: " + err.message);
+      }
+    }
+
+    refreshHistoryBtnEl.addEventListener("click", function () {
+      const cleanId = employeeIdEl.value.trim().toUpperCase();
+      if (cleanId) {
+        muatRiwayatKaryawan(cleanId);
+      }
+    });
+
+    employeeSelectEl.addEventListener("change", function () {
+      const val = this.value.trim().toUpperCase();
+      employeeIdEl.value = val;
+      muatRiwayatKaryawan(val);
     });
 
     employeeIdEl.addEventListener("input", function () {
@@ -467,6 +741,105 @@
         (opt) => opt.value.toUpperCase() === val
       );
       employeeSelectEl.value = matchedOption ? matchedOption.value : "";
+
+      clearTimeout(historyDebounceTimer);
+      historyDebounceTimer = setTimeout(() => {
+        muatRiwayatKaryawan(val);
+      }, 300);
+    });
+
+    historyContainerEl.addEventListener("click", async function (e) {
+      const btn = e.target.closest(".btn-cancel-row");
+      if (!btn) return;
+
+      const adminPin = getSavedAdminPin();
+      if (!adminPin) {
+        lockAdminPanel("Sesi login admin berakhir. Silakan masukkan PIN kembali.");
+        return;
+      }
+
+      const rowNumber = btn.getAttribute("data-row-number");
+      const empId = btn.getAttribute("data-employee-id");
+      const rowDate = btn.getAttribute("data-date");
+      const rowTime = btn.getAttribute("data-time");
+      const rowType = btn.getAttribute("data-type");
+
+      const yakin = window.confirm(
+        `Batalkan baris #${rowNumber}?\n\n` +
+        `Karyawan : ${empId}\n` +
+        `Tanggal  : ${rowDate || "-"}\n` +
+        `Jam      : ${rowTime || "-"}\n` +
+        `Tipe     : ${rowType || "-"}\n\n` +
+        `Hanya baris #${rowNumber} yang akan dibatalkan; baris absen lain tidak akan disentuh.`
+      );
+
+      if (!yakin) return;
+
+      const allCancelButtons = historyContainerEl.querySelectorAll(".btn-cancel-row");
+      allCancelButtons.forEach((b) => (b.disabled = true));
+      btn.textContent = "Membatalkan...";
+      clearStatus(historyStatusBoxEl);
+
+      const reason = noteEl.value.trim() || `Koreksi baris #${rowNumber} (${rowType} ${rowDate}) oleh admin`;
+
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
+          body: JSON.stringify({
+            action: "admin_cancel_absen",
+            adminPin: adminPin,
+            rowNumber: Number(rowNumber),
+            employeeId: empId,
+            reason: reason
+          })
+        });
+
+        const result = await response.json();
+
+        if (result && result.result === "success") {
+          showStatus(
+            historyStatusBoxEl,
+            "success",
+            (result.message || `Baris #${rowNumber} berhasil dibatalkan.`) +
+              " Silakan periksa form input manual di atas untuk menyimpan data absen yang benar."
+          );
+
+          // Isi otomatis tanggal & tipe koreksi yang disarankan pada form atas
+          if (rowDate && /^\d{4}-\d{2}-\d{2}$/.test(rowDate)) {
+            dateEl.value = rowDate;
+          }
+          if (rowTime && /^\d{2}:\d{2}(:\d{2})?$/.test(rowTime)) {
+            timeEl.value = rowTime.length === 5 ? rowTime + ":00" : rowTime;
+          }
+          if (rowType === "Pulang") {
+            typeEl.value = "Berangkat";
+          } else if (rowType === "Berangkat") {
+            typeEl.value = "Pulang";
+          }
+          modeEl.value = "insert_only";
+          if (!noteEl.value.trim()) {
+            noteEl.value = `Koreksi setelah membatalkan ${rowType} (${rowDate} ${rowTime}) pada baris #${rowNumber}`;
+          }
+
+          await muatRiwayatKaryawan(empId);
+        } else {
+          const msg = (result && result.message) || "Gagal membatalkan absensi.";
+          if (msg.toLowerCase().includes("pin admin")) {
+            lockAdminPanel("PIN Admin tidak valid atau sudah berubah. Silakan login ulang.");
+            return;
+          }
+          showStatus(historyStatusBoxEl, "error", msg);
+          allCancelButtons.forEach((b) => (b.disabled = false));
+          btn.textContent = "Batalkan Absen";
+        }
+      } catch (err) {
+        showStatus(historyStatusBoxEl, "error", "Gagal menghubungi server saat membatalkan: " + err.message);
+        allCancelButtons.forEach((b) => (b.disabled = false));
+        btn.textContent = "Batalkan Absen";
+      }
     });
 
     formEl.addEventListener("submit", async function (e) {
@@ -524,6 +897,7 @@
         if (result && result.result === "success") {
           showStatus(statusBoxEl, "success", result.message || "Input manual berhasil disimpan.");
           noteEl.value = "";
+          await muatRiwayatKaryawan(employeeId);
         } else {
           const msg = (result && result.message) || "Gagal menyimpan input manual.";
           if (msg.toLowerCase().includes("pin admin")) {
