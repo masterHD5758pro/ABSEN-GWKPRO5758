@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="manifest" href="manifest.json">
     <title>Portal Absensi Aman & Terverifikasi</title>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <style>
@@ -48,6 +50,31 @@
             color: #222;
             margin-top: 0;
             margin-bottom: 15px;
+        }
+        .active-session-banner {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-size: 13.5px;
+        }
+        .active-session-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .active-session-actions button {
+            margin-top: 0;
+            padding: 9px 10px;
+            font-size: 13.5px;
+        }
+        .btn-secondary {
+            background-color: #64748b;
+        }
+        .btn-secondary:hover {
+            background-color: #475569;
         }
         .form-group {
             margin-bottom: 15px;
@@ -132,14 +159,18 @@
             margin-top: 5px;
             transition: background-color 0.15s ease;
         }
-        button:hover {
+        button:hover:not(:disabled) {
             background-color: #0056b3;
+        }
+        button:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
         }
         .btn-danger {
             background-color: #dc3545;
             margin-top: 15px;
         }
-        .btn-danger:hover {
+        .btn-danger:hover:not(:disabled) {
             background-color: #c82333;
         }
         .btn-success {
@@ -147,7 +178,7 @@
             display: none;
             margin-top: 10px;
         }
-        .btn-success:hover {
+        .btn-success:hover:not(:disabled) {
             background-color: #218838;
         }
         #reader {
@@ -180,6 +211,29 @@
             color: #0c5460;
             display: block !important;
             font-size: 13px;
+        }
+        .history-header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .history-header-bar h3 {
+            margin: 0;
+            text-align: left;
+            font-size: 17px;
+        }
+        .btn-refresh-small {
+            width: auto;
+            margin-top: 0;
+            padding: 6px 10px;
+            font-size: 12px;
+            background-color: #e2e8f0;
+            color: #1e293b;
+        }
+        .btn-refresh-small:hover:not(:disabled) {
+            background-color: #cbd5e1;
         }
         .history-item {
             background: #f1f3f5;
@@ -296,9 +350,18 @@
 </head>
 <body>
 
-    <!-- HALAMAN LOGIN -->
+    <!-- HALAMAN LOGIN (TETAP MENAMPILKAN FORM LOGIN + ID TERINGAT + SESI AKTIF) -->
     <div class="container" id="loginSection">
         <h2>Login Karyawan GWKPRO5758</h2>
+
+        <div id="activeSessionBanner" class="active-session-banner hidden">
+            <div>Sesi aktif: <b id="bannerNamaKaryawan"></b> (<span id="bannerIdKaryawan"></span>)</div>
+            <div class="active-session-actions">
+                <button type="button" onclick="lanjutkanSesiAktif()">Lanjutkan Absen</button>
+                <button type="button" class="btn-secondary" onclick="gantiAkun()">Ganti Akun</button>
+            </div>
+        </div>
+
         <div class="form-group">
             <label for="loginId">ID Karyawan:</label>
             <input type="text" id="loginId" placeholder="Contoh: SAMSU234" autocomplete="off" onclick="tampilkanOpsiId()" onfocus="tampilkanOpsiId()">
@@ -311,7 +374,7 @@
                 <span class="toggle-password" onclick="togglePasswordVisibility()">😴</span>
             </div>
         </div>
-        <button onclick="prosesLogin()">Masuk / Login</button>
+        <button type="button" id="btnLoginSubmit" onclick="prosesLogin()">Masuk / Login</button>
         <div id="loginError"></div>
     </div>
 
@@ -319,7 +382,7 @@
     <div class="container hidden" id="mainSection">
         <h2>Absensi Karyawan</h2>
         <p style="text-align:center; color:#555;">Halo, <b id="namaKaryawanText"></b> (<span id="idKaryawanText"></span>)</p>
-        
+
         <div id="gpsStatus" class="info">Mengecek posisi GPS Anda...</div>
 
         <!-- Info Status Tipe Absen yang Dipilih -->
@@ -331,9 +394,9 @@
         <div id="reader"></div>
 
         <div id="result"></div>
-        
-        <button id="btnResetScan" class="btn-success" onclick="bukaModalPilihAbsen()">Pilih Ulang Absen / Scan Kembali</button>
-        <button class="btn-danger" onclick="logout()">Keluar Akun (Logout)</button>
+
+        <button type="button" id="btnResetScan" class="btn-success" onclick="bukaModalPilihAbsen()">Pilih Ulang Absen / Scan Kembali</button>
+        <button type="button" class="btn-danger" onclick="logout()">Keluar Akun (Logout)</button>
     </div>
 
     <!-- MODAL POP-UP PILIH TIPE ABSENSI -->
@@ -341,7 +404,7 @@
         <div class="modal-box">
             <h1>DIPILIH SENG BENER WOOYYY...</h1>
             <p style="font-size: 14px; color: #666; margin-bottom: 15px;">kowe meh absen opo bre ?</p>
-            
+
             <div class="radio-options">
                 <label class="radio-card selected" id="cardBerangkat" onclick="pilihOpsiModal('Berangkat')">
                     <input type="radio" name="modalTipe" value="Berangkat" checked>
@@ -353,14 +416,17 @@
                 </label>
             </div>
 
-            <button onclick="konfirmasiTipeAbsen()">OK / Lanjutkan</button>
+            <button type="button" id="btnKonfirmasiTipe" onclick="konfirmasiTipeAbsen()">OK / Lanjutkan</button>
         </div>
     </div>
 
     <!-- HALAMAN RIWAYAT PRIBADI -->
     <div class="container hidden" id="historySection">
-        <h3>Riwayat Absen Saya</h3>
-        <div id="historyList" style="margin-top: 15px;">Memuat riwayat...</div>
+        <div class="history-header-bar">
+            <h3>Riwayat Absen Saya</h3>
+            <button type="button" class="btn-refresh-small" onclick="muatRiwayatPribadi(loggedInId)">↻ Muat Ulang</button>
+        </div>
+        <div id="historyList" style="margin-top: 10px;">Memuat riwayat...</div>
     </div>
 
     <script>
@@ -368,7 +434,7 @@
 
         const KANTOR_LAT = -6.9110009;
         const KANTOR_LNG = 109.6625923;
-        const RADIUS_MAKSIMAL_METER = 50; 
+        const RADIUS_MAKSIMAL_METER = 50;
 
         let html5QrcodeScanner;
         let loggedInId = "";
@@ -377,15 +443,16 @@
         let userLng = null;
         let activeTipeAbsensi = "Berangkat";
         let selectedModalValue = "Berangkat";
+        let isSubmittingScan = false;
 
         // Auto Logout Inactivity Timer (5 Menit)
-        const WAKTU_TIMEOUT_MENIT = 5; 
-        const TIMEOUT_DURATION = WAKTU_TIMEOUT_MENIT * 60 * 1000; 
+        const WAKTU_TIMEOUT_MENIT = 5;
+        const TIMEOUT_DURATION = WAKTU_TIMEOUT_MENIT * 60 * 1000;
         let inactivityTimer;
 
         function resetInactivityTimer() {
             let savedId = localStorage.getItem("gwk_logged_id");
-            if (!savedId) return; 
+            if (!savedId) return;
             clearTimeout(inactivityTimer);
             inactivityTimer = setTimeout(() => {
                 alert("Sesi Anda telah berakhir karena tidak ada aktivitas selama " + WAKTU_TIMEOUT_MENIT + " menit. Silakan login kembali.");
@@ -393,33 +460,88 @@
             }, TIMEOUT_DURATION);
         }
 
-        window.addEventListener('mousemove', resetInactivityTimer);
-        window.addEventListener('mousedown', resetInactivityTimer);
-        window.addEventListener('keypress', resetInactivityTimer);
-        window.addEventListener('touchstart', resetInactivityTimer);
-        window.addEventListener('scroll', resetInactivityTimer);
+        ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(evt => {
+            window.addEventListener(evt, resetInactivityTimer, { passive: true });
+        });
 
         function togglePasswordVisibility() {
             let passInput = document.getElementById('loginPass');
             let toggleIcon = document.querySelector('.toggle-password');
             if (passInput.type === "password") {
                 passInput.type = "text";
-                toggleIcon.innerText = "👁️"; 
+                toggleIcon.innerText = "👁️";
             } else {
                 passInput.type = "password";
-                toggleIcon.innerText = "😴"; 
+                toggleIcon.innerText = "😴";
             }
         }
 
-        window.onload = function() {
+        function ambilIdTersimpanTerakhir() {
+            let savedId = localStorage.getItem("gwk_logged_id");
+            if (savedId) return savedId.trim().toUpperCase();
+            let riwayatId = JSON.parse(localStorage.getItem('gwk_saved_ids') || '[]');
+            return riwayatId.length > 0 ? String(riwayatId[0]).trim().toUpperCase() : "";
+        }
+
+        function siapkanFormLoginDenganSesi() {
+            let savedId = localStorage.getItem("gwk_logged_id");
+            let savedName = localStorage.getItem("gwk_logged_name");
+            let lastId = ambilIdTersimpanTerakhir();
+
+            document.getElementById('mainSection').classList.add('hidden');
+            document.getElementById('historySection').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+
+            let loginIdInput = document.getElementById('loginId');
+            if (lastId && !loginIdInput.value) {
+                loginIdInput.value = lastId;
+            }
+
+            let banner = document.getElementById('activeSessionBanner');
+            if (savedId) {
+                document.getElementById('bannerIdKaryawan').innerText = savedId;
+                document.getElementById('bannerNamaKaryawan').innerText = savedName || savedId;
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function lanjutkanSesiAktif() {
+            let savedId = localStorage.getItem("gwk_logged_id");
+            let savedName = localStorage.getItem("gwk_logged_name");
+            if (!savedId) return;
+            loggedInId = savedId;
+            loggedInName = savedName || savedId;
+            masukKeMenuUtama();
+        }
+
+        function gantiAkun() {
+            clearTimeout(inactivityTimer);
+            localStorage.removeItem("gwk_logged_id");
+            localStorage.removeItem("gwk_logged_name");
+            document.getElementById('activeSessionBanner').classList.add('hidden');
+            document.getElementById('loginId').value = "";
+            document.getElementById('loginPass').value = "";
+            document.getElementById('loginError').style.display = "none";
+            document.getElementById('loginId').focus();
+        }
+
+        window.addEventListener("DOMContentLoaded", function() {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            }
+
             let savedId = localStorage.getItem("gwk_logged_id");
             let savedName = localStorage.getItem("gwk_logged_name");
             if (savedId) {
                 loggedInId = savedId;
-                loggedInName = savedName;
+                loggedInName = savedName || savedId;
                 masukKeMenuUtama();
+            } else {
+                siapkanFormLoginDenganSesi();
             }
-        };
+        });
 
         function tampilkanOpsiId() {
             let dropdown = document.getElementById('customDropdown');
@@ -430,7 +552,7 @@
             }
             let html = "";
             riwayatId.forEach(id => {
-                html += `<div class="dropdown-item" onclick="pilihIdDihalaman('${id}')">👤 ${id}</div>`;
+                html += `<div class="dropdown-item" onclick="pilihIdDihalaman('${escapeHtml(id)}')">👤 ${escapeHtml(id)}</div>`;
             });
             dropdown.innerHTML = html;
             dropdown.style.display = "block";
@@ -451,18 +573,19 @@
 
         function simpanIdKeRiwayat(idBaru) {
             if (!idBaru) return;
+            let cleanId = String(idBaru).trim().toUpperCase();
             let riwayatId = JSON.parse(localStorage.getItem('gwk_saved_ids') || '[]');
-            if (!riwayatId.includes(idBaru)) {
-                riwayatId.unshift(idBaru);
-                if (riwayatId.length > 5) riwayatId.pop();
-                localStorage.setItem('gwk_saved_ids', JSON.stringify(riwayatId));
-            }
+            riwayatId = riwayatId.filter(item => item !== cleanId);
+            riwayatId.unshift(cleanId);
+            if (riwayatId.length > 5) riwayatId = riwayatId.slice(0, 5);
+            localStorage.setItem('gwk_saved_ids', JSON.stringify(riwayatId));
         }
 
         function prosesLogin() {
             let id = document.getElementById('loginId').value.trim().toUpperCase();
             let pass = document.getElementById('loginPass').value.trim();
             let errorDiv = document.getElementById('loginError');
+            let btnLogin = document.getElementById('btnLoginSubmit');
 
             if (!id || !pass) {
                 errorDiv.className = "error";
@@ -471,9 +594,10 @@
                 return;
             }
 
-            errorDiv.className = "";
-            errorDiv.style.display = "block";
+            btnLogin.disabled = true;
+            errorDiv.className = "info";
             errorDiv.innerText = "Memeriksa kredensial...";
+            errorDiv.style.display = "block";
 
             fetch(WEB_APP_URL, {
                 method: "POST",
@@ -485,26 +609,35 @@
                 if (data.result === "success") {
                     let boundDevice = localStorage.getItem("gwk_device_bound");
                     if (boundDevice && boundDevice !== id) {
-                        alert("Peringatan: Perangkat HP ini sudah terikat dengan akun ID lain (" + boundDevice + "). Satu HP hanya untuk satu akun!");
+                        errorDiv.className = "error";
+                        errorDiv.innerText = "Perangkat HP ini sudah terikat dengan akun ID lain (" + boundDevice + ").";
+                        errorDiv.style.display = "block";
                         return;
                     }
 
                     localStorage.setItem("gwk_logged_id", id);
-                    localStorage.setItem("gwk_logged_name", data.nama);
+                    localStorage.setItem("gwk_logged_name", data.nama || id);
                     localStorage.setItem("gwk_device_bound", id);
                     simpanIdKeRiwayat(id);
 
                     loggedInId = id;
-                    loggedInName = data.nama;
+                    loggedInName = data.nama || id;
+                    document.getElementById('loginPass').value = "";
+                    errorDiv.style.display = "none";
                     masukKeMenuUtama();
                 } else {
                     errorDiv.className = "error";
                     errorDiv.innerText = data.message || "ID atau Password salah!";
+                    errorDiv.style.display = "block";
                 }
             })
             .catch(err => {
                 errorDiv.className = "error";
                 errorDiv.innerText = "Gagal terhubung ke server.";
+                errorDiv.style.display = "block";
+            })
+            .finally(() => {
+                btnLogin.disabled = false;
             });
         }
 
@@ -538,11 +671,10 @@
                     userLng = position.coords.longitude;
 
                     let jarak = hitungJarakMeter(userLat, userLng, KANTOR_LAT, KANTOR_LNG);
-                    
+
                     if (jarak <= RADIUS_MAKSIMAL_METER) {
                         gpsDiv.className = "success";
                         gpsDiv.innerText = "GPS Valid: Berada di area kantor (Jarak: " + Math.round(jarak) + "m).";
-                        
                         bukaModalPilihAbsen();
                     } else {
                         gpsDiv.className = "error";
@@ -553,7 +685,7 @@
                     gpsDiv.className = "error";
                     gpsDiv.innerText = "Gagal membaca GPS. Harap aktifkan izin lokasi di HP Anda.";
                 },
-                { enableHighAccuracy: true }
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
         }
 
@@ -569,18 +701,20 @@
         }
 
         function pilihOpsiModal(tipe) {
-            selectedModalValue = tipe;
+            selectedModalValue = tipe === 'Pulang' ? 'Pulang' : 'Berangkat';
             let cardBerangkat = document.getElementById('cardBerangkat');
             let cardPulang = document.getElementById('cardPulang');
+            let radioBerangkat = document.querySelector('input[name="modalTipe"][value="Berangkat"]');
+            let radioPulang = document.querySelector('input[name="modalTipe"][value="Pulang"]');
 
-            if (tipe === 'Berangkat') {
+            if (selectedModalValue === 'Berangkat') {
                 cardBerangkat.classList.add('selected');
                 cardPulang.classList.remove('selected');
-                document.querySelector('input[value="Berangkat"]').checked = true;
+                if (radioBerangkat) radioBerangkat.checked = true;
             } else {
                 cardPulang.classList.add('selected');
                 cardBerangkat.classList.remove('selected');
-                document.querySelector('input[value="Pulang"]').checked = true;
+                if (radioPulang) radioPulang.checked = true;
             }
         }
 
@@ -588,14 +722,16 @@
             if (html5QrcodeScanner) {
                 html5QrcodeScanner.clear().catch(e => {});
             }
+            isSubmittingScan = false;
+            pilihOpsiModal(selectedModalValue || 'Berangkat');
             document.getElementById('modalTipeAbsen').style.display = "flex";
         }
 
         function konfirmasiTipeAbsen() {
-            activeTipeAbsensi = selectedModalValue;
-            
-            document.getElementById('modalTipeAbsen').style.display = "none";
+            let checkedRadio = document.querySelector('input[name="modalTipe"]:checked');
+            activeTipeAbsensi = checkedRadio ? checkedRadio.value : selectedModalValue;
 
+            document.getElementById('modalTipeAbsen').style.display = "none";
             document.getElementById('selectedAbsenInfo').style.display = "block";
             document.getElementById('textTipeTerpilih').innerText = activeTipeAbsensi;
             document.getElementById('labelScanner').style.display = "block";
@@ -607,12 +743,16 @@
         }
 
         function onScanSuccess(decodedText, decodedResult) {
-            let resultDiv = document.getElementById('result');
+            if (isSubmittingScan) return;
+            isSubmittingScan = true;
 
-            html5QrcodeScanner.clear().catch(err => console.error(err));
+            let resultDiv = document.getElementById('result');
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.clear().catch(err => console.error(err));
+            }
 
             resultDiv.style.display = "block";
-            resultDiv.className = "";
+            resultDiv.className = "info";
             resultDiv.innerText = "Memproses absensi...";
 
             fetch(WEB_APP_URL, {
@@ -632,7 +772,7 @@
                     resultDiv.innerText = "Absensi " + activeTipeAbsensi + " atas nama " + loggedInName + " telah tercatat.";
                 } else {
                     resultDiv.className = "error";
-                    resultDiv.innerText = "Gagal: " + data.message;
+                    resultDiv.innerText = "Gagal: " + (data.message || "Terjadi kesalahan.");
                 }
                 document.getElementById('btnResetScan').style.display = "block";
                 muatRiwayatPribadi(loggedInId);
@@ -640,6 +780,10 @@
             .catch(error => {
                 resultDiv.className = "error";
                 resultDiv.innerText = "Gagal mencatat absensi.";
+                document.getElementById('btnResetScan').style.display = "block";
+            })
+            .finally(() => {
+                isSubmittingScan = false;
             });
         }
 
@@ -670,6 +814,7 @@
 
         function muatRiwayatPribadi(id) {
             let historyList = document.getElementById('historyList');
+            if (!id) return;
             historyList.innerHTML = "Memuat riwayat...";
 
             fetch(WEB_APP_URL + "?id=" + encodeURIComponent(id))
@@ -681,7 +826,7 @@
                 }
 
                 let html = "<b style='font-size: 14px; color: #333;'>Riwayat Terbaru:</b>";
-                data.reverse().slice(0, 5).forEach(item => {
+                data.slice().reverse().slice(0, 5).forEach(item => {
                     const tipe = escapeHtml(item.tipeAbsensi || "-");
                     const nama = escapeHtml(item.namaKaryawan || "");
                     const idKar = escapeHtml(item.idKaryawan || id);
@@ -723,18 +868,19 @@
         }
 
         function logout() {
+            clearTimeout(inactivityTimer);
             if (html5QrcodeScanner) {
                 html5QrcodeScanner.clear().catch(e => {});
             }
+            simpanIdKeRiwayat(loggedInId);
             localStorage.removeItem("gwk_logged_id");
             localStorage.removeItem("gwk_logged_name");
+            loggedInId = "";
+            loggedInName = "";
 
-            document.getElementById('mainSection').classList.add('hidden');
-            document.getElementById('historySection').classList.add('hidden');
-            document.getElementById('loginSection').classList.remove('hidden');
-            document.getElementById('loginId').value = "";
             document.getElementById('loginPass').value = "";
             document.getElementById('loginError').style.display = "none";
+            siapkanFormLoginDenganSesi();
         }
     </script>
 </body>
