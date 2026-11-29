@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Layar QR Code Kantor - GWK-OFFICE</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/qr-code-styling@1.6.0/lib/qr-code-styling.js"></script>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -17,6 +17,7 @@
       padding: 16px;
       box-sizing: border-box;
     }
+
     .qr-card {
       background: #fff;
       padding: 34px;
@@ -24,22 +25,33 @@
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
       text-align: center;
       max-width: 360px;
-      width: 120%;
+      width: 100%;
     }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: #1f2937;
+    }
+
     #qrcode {
       display: flex;
       justify-content: center;
+      align-items: center;
       margin: 20px 0;
+      min-height: 220px;
     }
+
     .token-text {
       font-size: 13px;
       color: #555;
       word-break: break-all;
       margin-top: 8px;
     }
+
     .countdown {
       font-weight: bold;
-      color: #007bff;
+      color: #15803d;
       margin-top: 10px;
       font-size: 14px;
     }
@@ -48,7 +60,7 @@
 <body>
   <div class="qr-card">
     <h1>Scan QR Absen GWKPRO5758</h1>
-    <p style="color:#666; font-size:14px;">MONGGO SCAN QR Code Absen anggo HPmu dewe Lho.</p>
+    <p style="color:#666; font-size:14px; margin:0;">MONGGO SCAN QR Code Absen anggo HPmu dewe Lho.</p>
     <div id="qrcode"></div>
     <div class="countdown">Berganti dalam <span id="timerSec">60</span> detik</div>
     <div class="token-text" id="tokenLabel"></div>
@@ -57,10 +69,44 @@
   <script>
     const INTERVAL_MS = 60000;
     let lastBlock = null;
-    let qrInstance = null;
+    let qrCodeInstance = null;
 
     function getCurrentBlock() {
       return Math.floor(Date.now() / INTERVAL_MS);
+    }
+
+    function createStyledQr(token) {
+      return new QRCodeStyling({
+        width: 220,
+        height: 220,
+        type: "canvas",
+        data: token,
+        image: "./modGWK.jpg",
+        qrOptions: {
+          errorCorrectionLevel: "H"
+        },
+        imageOptions: {
+          crossOrigin: "anonymous",
+          margin: 4,
+          imageSize: 0.34,
+          hideBackgroundDots: true
+        },
+        dotsOptions: {
+          color: "#14532d",
+          type: "rounded"
+        },
+        cornersSquareOptions: {
+          color: "#166534",
+          type: "extra-rounded"
+        },
+        cornersDotOptions: {
+          color: "#15803d",
+          type: "dot"
+        },
+        backgroundOptions: {
+          color: "#ffffff"
+        }
+      });
     }
 
     function renderQrToken() {
@@ -69,12 +115,14 @@
       const container = document.getElementById("qrcode");
       const label = document.getElementById("tokenLabel");
 
-      container.innerHTML = "";
-      qrInstance = new QRCode(container, {
-        text: token,
-        width: 220,
-        height: 220
-      });
+      if (!qrCodeInstance) {
+        container.innerHTML = "";
+        qrCodeInstance = createStyledQr(token);
+        qrCodeInstance.append(container);
+      } else {
+        qrCodeInstance.update({ data: token });
+      }
+
       label.textContent = "Token aktif: " + token;
       lastBlock = block;
     }
