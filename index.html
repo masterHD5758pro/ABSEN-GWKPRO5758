@@ -61,20 +61,12 @@
             font-size: 13.5px;
         }
         .active-session-actions {
-            display: flex;
-            gap: 8px;
             margin-top: 10px;
         }
         .active-session-actions button {
             margin-top: 0;
             padding: 9px 10px;
-            font-size: 13.5px;
-        }
-        .btn-secondary {
-            background-color: #64748b;
-        }
-        .btn-secondary:hover {
-            background-color: #475569;
+            font-size: 14px;
         }
         .form-group {
             margin-bottom: 15px;
@@ -350,7 +342,7 @@
 </head>
 <body>
 
-    <!-- HALAMAN LOGIN (TETAP MENAMPILKAN FORM LOGIN + ID TERINGAT + SESI AKTIF) -->
+    <!-- HALAMAN LOGIN (1 HP = 1 AKUN, ID TERINGAT & SESI AKTIF 5 MENIT) -->
     <div class="container" id="loginSection">
         <h2>Login Karyawan GWKPRO5758</h2>
 
@@ -358,7 +350,6 @@
             <div>Sesi aktif: <b id="bannerNamaKaryawan"></b> (<span id="bannerIdKaryawan"></span>)</div>
             <div class="active-session-actions">
                 <button type="button" onclick="lanjutkanSesiAktif()">Lanjutkan Absen</button>
-                <button type="button" class="btn-secondary" onclick="gantiAkun()">Ganti Akun</button>
             </div>
         </div>
 
@@ -436,6 +427,12 @@
         const KANTOR_LNG = 109.6625923;
         const RADIUS_MAKSIMAL_METER = 50;
 
+        // Batas durasi sesi aktif & inaktivitas: 5 menit
+        const DURASI_SESI_MENIT = 5;
+        const SESSION_MAX_AGE_MS = DURASI_SESI_MENIT * 60 * 1000;
+        const WAKTU_TIMEOUT_MENIT = 5;
+        const TIMEOUT_DURATION = WAKTU_TIMEOUT_MENIT * 60 * 1000;
+
         let html5QrcodeScanner;
         let loggedInId = "";
         let loggedInName = "";
@@ -444,15 +441,13 @@
         let activeTipeAbsensi = "Berangkat";
         let selectedModalValue = "Berangkat";
         let isSubmittingScan = false;
-
-        // Auto Logout Inactivity Timer (5 Menit)
-        const WAKTU_TIMEOUT_MENIT = 5;
-        const TIMEOUT_DURATION = WAKTU_TIMEOUT_MENIT * 60 * 1000;
         let inactivityTimer;
 
         function resetInactivityTimer() {
-            let savedId = localStorage.getItem("gwk_logged_id");
-            if (!savedId) return;
+            if (!isSesiMasihAktif()) {
+                siapkanFormLoginDenganSesi();
+                return;
+            }
             clearTimeout(inactivityTimer);
             inactivityTimer = setTimeout(() => {
                 alert("Sesi Anda telah berakhir karena tidak ada aktivitas selama " + WAKTU_TIMEOUT_MENIT + " menit. Silakan login kembali.");
@@ -476,29 +471,71 @@
             }
         }
 
-        function ambilIdTersimpanTerakhir() {
-            let savedId = localStorage.getItem("gwk_logged_id");
-            if (savedId) return savedId.trim().toUpperCase();
+        function ambilIdTerikatPerangkat() {
+            let bound = localStorage.getItem("gwk_device_bound");
+            if (bound) return String(bound).trim().toUpperCase();
             let riwayatId = JSON.parse(localStorage.getItem('gwk_saved_ids') || '[]');
             return riwayatId.length > 0 ? String(riwayatId[0]).trim().toUpperCase() : "";
         }
 
+        function simpanSesiLogin(id, nama) {
+            let cleanId = String(id || "").trim().toUpperCase();
+            let now = Date.now();
+            localStorage.setItem("gwk_logged_id", cleanId);
+            localStorage.setItem("gwk_logged_name", nama || cleanId);
+            localStorage.setItem("gwk_session_exp", String(now + SESSION_MAX_AGE_MS));
+            localStorage.setItem("gwk_device_bound", cleanId);
+            simpanIdKeRiwayat(cleanId);
+        }
+
+        function bersihkanSesiAktif() {
+            clearTimeout(inactivityTimer);
+            let idUntukDisimpan = loggedInId || localStorage.getItem("gwk_logged_id") || ambilIdTerikatPerangkat();
+            if (idUntukDisimpan) {
+                simpanIdKeRiwayat(idUntukDisimpan);
+            }
+            localStorage.removeItem("gwk_logged_id");
+            localStorage.removeItem("gwk_logged_name");
+            localStorage.removeItem("gwk_session_exp");
+            loggedInId = "";
+            loggedInName = "";
+        }
+
+        function isSesiMasihAktif() {
+            let id = localStorage.getItem("gwk_logged_id");
+            let expRaw = localStorage.getItem("gwk_session_exp");
+            let boundId = localStorage.getItem("gwk_device_bound");
+            if (!id || !expRaw) return false;
+            if (boundId && boundId.trim().toUpperCase() !== id.trim().toUpperCase()) {
+                bersihkanSesiAktif();
+                return false;
+            }
+
+            let exp = Number(expRaw);
+            if (!exp || Date.now() > exp) {
+                bersihkanSesiAktif();
+                return false;
+            }
+            return true;
+        }
+
         function siapkanFormLoginDenganSesi() {
+            let boundId = ambilIdTerikatPerangkat();
+            let sesiAktif = isSesiMasihAktif();
             let savedId = localStorage.getItem("gwk_logged_id");
             let savedName = localStorage.getItem("gwk_logged_name");
-            let lastId = ambilIdTersimpanTerakhir();
 
             document.getElementById('mainSection').classList.add('hidden');
             document.getElementById('historySection').classList.add('hidden');
             document.getElementById('loginSection').classList.remove('hidden');
 
             let loginIdInput = document.getElementById('loginId');
-            if (lastId && !loginIdInput.value) {
-                loginIdInput.value = lastId;
+            if (boundId && !loginIdInput.value) {
+                loginIdInput.value = boundId;
             }
 
             let banner = document.getElementById('activeSessionBanner');
-            if (savedId) {
+            if (sesiAktif && savedId) {
                 document.getElementById('bannerIdKaryawan').innerText = savedId;
                 document.getElementById('bannerNamaKaryawan').innerText = savedName || savedId;
                 banner.classList.remove('hidden');
@@ -508,23 +545,13 @@
         }
 
         function lanjutkanSesiAktif() {
-            let savedId = localStorage.getItem("gwk_logged_id");
-            let savedName = localStorage.getItem("gwk_logged_name");
-            if (!savedId) return;
-            loggedInId = savedId;
-            loggedInName = savedName || savedId;
+            if (!isSesiMasihAktif()) {
+                siapkanFormLoginDenganSesi();
+                return;
+            }
+            loggedInId = localStorage.getItem("gwk_logged_id");
+            loggedInName = localStorage.getItem("gwk_logged_name") || loggedInId;
             masukKeMenuUtama();
-        }
-
-        function gantiAkun() {
-            clearTimeout(inactivityTimer);
-            localStorage.removeItem("gwk_logged_id");
-            localStorage.removeItem("gwk_logged_name");
-            document.getElementById('activeSessionBanner').classList.add('hidden');
-            document.getElementById('loginId').value = "";
-            document.getElementById('loginPass').value = "";
-            document.getElementById('loginError').style.display = "none";
-            document.getElementById('loginId').focus();
         }
 
         window.addEventListener("DOMContentLoaded", function() {
@@ -532,27 +559,30 @@
                 navigator.serviceWorker.register('sw.js').catch(() => {});
             }
 
-            let savedId = localStorage.getItem("gwk_logged_id");
-            let savedName = localStorage.getItem("gwk_logged_name");
-            if (savedId) {
-                loggedInId = savedId;
-                loggedInName = savedName || savedId;
+            if (isSesiMasihAktif()) {
+                loggedInId = localStorage.getItem("gwk_logged_id");
+                loggedInName = localStorage.getItem("gwk_logged_name") || loggedInId;
                 masukKeMenuUtama();
             } else {
+                bersihkanSesiAktif();
                 siapkanFormLoginDenganSesi();
             }
         });
 
         function tampilkanOpsiId() {
             let dropdown = document.getElementById('customDropdown');
+            let boundId = ambilIdTerikatPerangkat();
             let riwayatId = JSON.parse(localStorage.getItem('gwk_saved_ids') || '[]');
-            if (riwayatId.length === 0) {
+            let daftarTampil = boundId ? [boundId] : riwayatId.slice(0, 1);
+
+            if (daftarTampil.length === 0) {
                 dropdown.style.display = "none";
                 return;
             }
+
             let html = "";
-            riwayatId.forEach(id => {
-                html += `<div class="dropdown-item" onclick="pilihIdDihalaman('${escapeHtml(id)}')">👤 ${escapeHtml(id)}</div>`;
+            daftarTampil.forEach(id => {
+                html += `<div class="dropdown-item" onclick="pilihIdDihalaman('${escapeHtml(id)}')">👤 ${escapeHtml(id)} (Terikat)</div>`;
             });
             dropdown.innerHTML = html;
             dropdown.style.display = "block";
@@ -574,11 +604,7 @@
         function simpanIdKeRiwayat(idBaru) {
             if (!idBaru) return;
             let cleanId = String(idBaru).trim().toUpperCase();
-            let riwayatId = JSON.parse(localStorage.getItem('gwk_saved_ids') || '[]');
-            riwayatId = riwayatId.filter(item => item !== cleanId);
-            riwayatId.unshift(cleanId);
-            if (riwayatId.length > 5) riwayatId = riwayatId.slice(0, 5);
-            localStorage.setItem('gwk_saved_ids', JSON.stringify(riwayatId));
+            localStorage.setItem('gwk_saved_ids', JSON.stringify([cleanId]));
         }
 
         function prosesLogin() {
@@ -590,6 +616,14 @@
             if (!id || !pass) {
                 errorDiv.className = "error";
                 errorDiv.innerText = "ID dan Password harus diisi!";
+                errorDiv.style.display = "block";
+                return;
+            }
+
+            let boundDevice = localStorage.getItem("gwk_device_bound");
+            if (boundDevice && boundDevice.trim().toUpperCase() !== id) {
+                errorDiv.className = "error";
+                errorDiv.innerText = "Akses Ditolak: Perangkat HP ini sudah terikat ke akun " + boundDevice + " (1 HP = 1 Akun).";
                 errorDiv.style.display = "block";
                 return;
             }
@@ -607,19 +641,15 @@
             .then(res => res.json())
             .then(data => {
                 if (data.result === "success") {
-                    let boundDevice = localStorage.getItem("gwk_device_bound");
-                    if (boundDevice && boundDevice !== id) {
+                    let boundAfterFetch = localStorage.getItem("gwk_device_bound");
+                    if (boundAfterFetch && boundAfterFetch.trim().toUpperCase() !== id) {
                         errorDiv.className = "error";
-                        errorDiv.innerText = "Perangkat HP ini sudah terikat dengan akun ID lain (" + boundDevice + ").";
+                        errorDiv.innerText = "Akses Ditolak: Perangkat HP ini sudah terikat ke akun " + boundAfterFetch + " (1 HP = 1 Akun).";
                         errorDiv.style.display = "block";
                         return;
                     }
 
-                    localStorage.setItem("gwk_logged_id", id);
-                    localStorage.setItem("gwk_logged_name", data.nama || id);
-                    localStorage.setItem("gwk_device_bound", id);
-                    simpanIdKeRiwayat(id);
-
+                    simpanSesiLogin(id, data.nama || id);
                     loggedInId = id;
                     loggedInName = data.nama || id;
                     document.getElementById('loginPass').value = "";
@@ -719,6 +749,10 @@
         }
 
         function bukaModalPilihAbsen() {
+            if (!isSesiMasihAktif()) {
+                siapkanFormLoginDenganSesi();
+                return;
+            }
             if (html5QrcodeScanner) {
                 html5QrcodeScanner.clear().catch(e => {});
             }
@@ -744,6 +778,10 @@
 
         function onScanSuccess(decodedText, decodedResult) {
             if (isSubmittingScan) return;
+            if (!isSesiMasihAktif()) {
+                siapkanFormLoginDenganSesi();
+                return;
+            }
             isSubmittingScan = true;
 
             let resultDiv = document.getElementById('result');
@@ -868,16 +906,10 @@
         }
 
         function logout() {
-            clearTimeout(inactivityTimer);
             if (html5QrcodeScanner) {
                 html5QrcodeScanner.clear().catch(e => {});
             }
-            simpanIdKeRiwayat(loggedInId);
-            localStorage.removeItem("gwk_logged_id");
-            localStorage.removeItem("gwk_logged_name");
-            loggedInId = "";
-            loggedInName = "";
-
+            bersihkanSesiAktif();
             document.getElementById('loginPass').value = "";
             document.getElementById('loginError').style.display = "none";
             siapkanFormLoginDenganSesi();
