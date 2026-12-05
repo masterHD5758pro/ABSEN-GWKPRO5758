@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0f172a">
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="manifest-karyawan.json">
     <title>Portal Absensi Aman & Terverifikasi</title>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <style>
@@ -556,7 +556,7 @@
 
         window.addEventListener("DOMContentLoaded", function() {
             if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('sw.js').catch(() => {});
+                navigator.serviceWorker.register('sw-karyawan.js').catch(() => {});
             }
 
             if (isSesiMasihAktif()) {
@@ -850,7 +850,7 @@
                 .replace(/"/g, "&quot;");
         }
 
-        function muatRiwayatPribadi(id) {
+function muatRiwayatPribadi(id) {
             let historyList = document.getElementById('historyList');
             if (!id) return;
             historyList.innerHTML = "Memuat riwayat...";
