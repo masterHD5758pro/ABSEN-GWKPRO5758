@@ -1,6 +1,6 @@
 {
   "name": "Portal Absensi Karyawan GWKPRO5758",
-  "short_name": "Absen GWK",
+  "short_name": "Absen Karyawan",
   "description": "Portal absensi aman dan terverifikasi untuk karyawan GWKPRO5758.",
   "start_url": "./index.html",
   "scope": "./",
