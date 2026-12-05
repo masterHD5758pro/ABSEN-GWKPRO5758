@@ -48,6 +48,7 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
+      min-height: 100dvh;
     }
 
     .page-container {
@@ -290,7 +291,7 @@
       width: 1%;
     }
 
-   table.history-table tr:last-child td {
+    table.history-table tr:last-child td {
       border-bottom: none;
     }
 
@@ -477,6 +478,11 @@
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx01AkDxC6aUnn0LCUDbDItZLsQRIyOxKAR27iyqk8PxtkbIRKJgRzysWnbuMf19jJL/exec";
     const ADMIN_SESSION_KEY = "gwk_admin_pin_session";
 
+    // Timeout Inaktivitas Admin (5 Menit)
+    const WAKTU_TIMEOUT_MENIT = 5;
+    const TIMEOUT_DURATION = WAKTU_TIMEOUT_MENIT * 60 * 1000;
+    let adminInactivityTimer;
+
     const loginGateEl = document.getElementById("adminLoginGate");
     const loginFormEl = document.getElementById("adminLoginForm");
     const loginPinEl = document.getElementById("loginAdminPin");
@@ -505,6 +511,20 @@
     let daftarKaryawanSudahDimuat = false;
     let currentHistoryRows = [];
     let historyDebounceTimer = null;
+
+    function resetAdminInactivityTimer() {
+      // Hanya jalankan timer jika workspace sedang terbuka (admin sedang login)
+      if (workspaceEl.classList.contains("is-hidden")) return;
+      
+      clearTimeout(adminInactivityTimer);
+      adminInactivityTimer = setTimeout(() => {
+        lockAdminPanel("Sesi admin telah berakhir karena tidak ada aktivitas selama " + WAKTU_TIMEOUT_MENIT + " menit. Silakan login kembali.");
+      }, TIMEOUT_DURATION);
+    }
+
+    ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(evt => {
+      window.addEventListener(evt, resetAdminInactivityTimer, { passive: true });
+    });
 
     function escapeHtml(text) {
       return String(text || "")
@@ -572,24 +592,41 @@
       clearStatus(statusBoxEl);
       clearStatus(historyStatusBoxEl);
 
+      // Reset form input manual & pilihan karyawan agar bersih saat pertama masuk
+      formEl.reset();
+      setDefaultDate();
+      timeEl.value = "08:00:00";
+      employeeSelectEl.value = "";
+      employeeIdEl.value = "";
+      
+      historyTitleEl.textContent = "Riwayat Absen Karyawan";
+      historySubtitleEl.textContent = "Pilih karyawan terlebih dahulu untuk menampilkan riwayat absensinya.";
+      historyContainerEl.innerHTML = `<div class="history-empty">Belum ada karyawan yang dipilih.</div>`;
+      refreshHistoryBtnEl.disabled = true;
+
       if (!daftarKaryawanSudahDimuat) {
         await muatDaftarKaryawan();
         daftarKaryawanSudahDimuat = true;
       }
 
-      const activeId = employeeIdEl.value.trim().toUpperCase();
-      if (activeId) {
-        await muatRiwayatKaryawan(activeId);
-      }
+      resetAdminInactivityTimer();
     }
 
     function lockAdminPanel(pesanInfo) {
+      clearTimeout(adminInactivityTimer);
       clearAdminPin();
       loginPinEl.value = "";
       workspaceEl.classList.add("is-hidden");
       loginGateEl.classList.remove("is-hidden");
       clearStatus(statusBoxEl);
       clearStatus(historyStatusBoxEl);
+
+      // Bersihkan juga workspace saat dikunci
+      formEl.reset();
+      employeeSelectEl.innerHTML = '<option value="">-- Memuat daftar karyawan... --</option>';
+      daftarKaryawanSudahDimuat = false;
+      historyContainerEl.innerHTML = `<div class="history-empty">Belum ada karyawan yang dipilih.</div>`;
+
       if (pesanInfo) {
         showStatus(loginStatusEl, "error", pesanInfo);
       } else {
@@ -773,7 +810,7 @@
 
       const adminPin = getSavedAdminPin();
       if (!adminPin) {
-        lockAdminPanel("Sesi login admin berakhir. Silakan masukkan PIN kembali.");
+        lockAdminPanel("Sesi login admin berakhir. Silakan masukkan kode Wangsitmu kembali.");
         return;
       }
 
@@ -822,26 +859,14 @@
           showStatus(
             historyStatusBoxEl,
             "success",
-            (result.message || `Baris #${rowNumber} berhasil dibatalkan.`) +
-              " Silakan periksa form input manual di atas untuk menyimpan data absen yang benar."
+            result.message || `Baris #${rowNumber} berhasil dibatalkan.`
           );
 
-          // Isi otomatis tanggal & tipe koreksi yang disarankan pada form atas
-          if (rowDate && /^\d{4}-\d{2}-\d{2}$/.test(rowDate)) {
-            dateEl.value = rowDate;
-          }
-          if (rowTime && /^\d{2}:\d{2}(:\d{2})?$/.test(rowTime)) {
-            timeEl.value = rowTime.length === 5 ? rowTime + ":00" : rowTime;
-          }
-          if (rowType === "Pulang") {
-            typeEl.value = "Berangkat";
-          } else if (rowType === "Berangkat") {
-            typeEl.value = "Pulang";
-          }
+          // BERSIHKAN KOLOM INPUT SETELAH PEMBATALAN BERHASIL
+          noteEl.value = "";
           modeEl.value = "insert_only";
-          if (!noteEl.value.trim()) {
-            noteEl.value = `Koreksi setelah membatalkan ${rowType} (${rowDate} ${rowTime}) pada baris #${rowNumber}`;
-          }
+          setDefaultDate();
+          timeEl.value = "08:00:00";
 
           await muatRiwayatKaryawan(empId);
         } else {
@@ -866,7 +891,7 @@
 
       const adminPin = getSavedAdminPin();
       if (!adminPin) {
-        lockAdminPanel("Sesi login admin berakhir. Silakan masukkan PIN kembali.");
+        lockAdminPanel("Sesi login admin berakhir. Silakan masukkan Kode Wangsitmu kembali.");
         return;
       }
 
@@ -915,7 +940,13 @@
 
         if (result && result.result === "success") {
           showStatus(statusBoxEl, "success", result.message || "Input manual berhasil disimpan.");
+          
+          // BERSIHKAN KOLOM INPUT FORM SETELAH BERHASIL DISIMPAN (TETAP PERTAHANKAN ID KARYAWAN & TABEL RIWAYAT)
           noteEl.value = "";
+          modeEl.value = "insert_only";
+          setDefaultDate();
+          timeEl.value = "08:00:00";
+
           await muatRiwayatKaryawan(employeeId);
         } else {
           const msg = (result && result.message) || "Gagal menyimpan input manual.";
