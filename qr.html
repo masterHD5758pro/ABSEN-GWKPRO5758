@@ -166,7 +166,7 @@
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-       navigator.serviceWorker.register("./sw-qr.js").catch(() => {});
+     navigator.serviceWorker.register('./sw.js', { scope: './qr.html' }).catch(() => {});
       });
     }
 
