@@ -1,9 +1,10 @@
 {
+  "id": "/ABSEN-GWKPRO5758/index.html",
   "name": "Portal Absensi Karyawan GWKPRO5758",
   "short_name": "Absen Karyawan",
   "description": "Portal absensi aman dan terverifikasi untuk karyawan GWKPRO5758.",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#1e293b",
