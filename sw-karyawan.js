@@ -3,7 +3,9 @@ const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./manifest-karyawan.json",
-  "./modGWK.jpg"
+  "./modGWK.jpg",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -33,23 +35,17 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
+  if (url.hostname.includes("script.google.com")) return;
 
-  // Jangan cache panggilan ke Google Apps Script
-  if (url.hostname.includes("script.google.com") || url.hostname.includes("googleusercontent.com")) {
-    return;
-  }
-
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      fetch(req)
-        .then((networkRes) => {
-          if (networkRes && networkRes.status === 200) {
-            const copyRes = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copyRes));
-          }
-          return networkRes;
-        })
-        .catch(() => caches.match(req))
-    );
-  }
+  event.respondWith(
+    fetch(req)
+      .then((networkRes) => {
+        if (networkRes && networkRes.status === 200) {
+          const copyRes = networkRes.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copyRes));
+        }
+        return networkRes;
+      })
+      .catch(() => caches.match(req))
+  );
 });
