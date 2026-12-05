@@ -1,9 +1,10 @@
 {
+  "id": "/ABSEN-GWKPRO5758/qr.html",
   "name": "QR Absen GWKPRO5758",
   "short_name": "QR GWKPRO5758",
   "description": "Layar QR Code dinamis untuk absensi karyawan GWKPRO5758.",
   "start_url": "./qr.html",
-  "scope": "./",
+  "scope": "./qr.html",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#0b2416",
