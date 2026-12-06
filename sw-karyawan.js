@@ -1,4 +1,4 @@
-const CACHE_NAME = "gwk-karyawan-v1";
+const CACHE_NAME = "gwk-karyawan-v2";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
