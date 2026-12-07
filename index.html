@@ -443,18 +443,7 @@
         let isSubmittingScan = false;
         let inactivityTimer;
 
-        function resetInactivityTimer() {
-            if (!isSesiMasihAktif()) {
-                   alert("Sesi aktif 5 menit telah berakhir. Silakan login kembali untuk melanjutkan scan.");
-                    siapkanFormLoginDenganSesi();
-                return;
-            }
-            clearTimeout(inactivityTimer);
-            inactivityTimer = setTimeout(() => {
-                alert("Sesi Anda telah berakhir karena tidak ada aktivitas selama " + WAKTU_TIMEOUT_MENIT + " menit. Silakan login kembali.");
-                logout();
-            }, TIMEOUT_DURATION);
-        }
+        function resetInactivityTimer
 
         ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(evt => {
             window.addEventListener(evt, resetInactivityTimer, { passive: true });
