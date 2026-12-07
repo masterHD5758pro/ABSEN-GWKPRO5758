@@ -479,15 +479,18 @@
             return riwayatId.length > 0 ? String(riwayatId[0]).trim().toUpperCase() : "";
         }
 
-        function simpanSesiLogin(id, nama) {
-            let cleanId = String(id || "").trim().toUpperCase();
-            let now = Date.now();
-            localStorage.setItem("gwk_logged_id", cleanId);
-            localStorage.setItem("gwk_logged_name", nama || cleanId);
-            localStorage.setItem("gwk_session_exp", String(now + SESSION_MAX_AGE_MS));
-            localStorage.setItem("gwk_device_bound", cleanId);
-            simpanIdKeRiwayat(cleanId);
-        }
+        function simpanSesiLogin(id, nama, pass) {
+    let cleanId = String(id || "").trim().toUpperCase();
+    let now = Date.now();
+    localStorage.setItem("gwk_logged_id", cleanId);
+    localStorage.setItem("gwk_logged_name", nama || cleanId);
+    localStorage.setItem("gwk_session_exp", String(now + SESSION_MAX_AGE_MS));
+    localStorage.setItem("gwk_device_bound", cleanId);
+    if (pass) {
+        localStorage.setItem("gwk_saved_pass", String(pass).trim());
+    }
+    simpanIdKeRiwayat(cleanId);
+}
 
         function bersihkanSesiAktif() {
             clearTimeout(inactivityTimer);
@@ -522,6 +525,7 @@
 
         function siapkanFormLoginDenganSesi() {
             let boundId = ambilIdTerikatPerangkat();
+            let savedPass = localStorage.getItem("gwk_saved_pass") || "";
             let sesiAktif = isSesiMasihAktif();
             let savedId = localStorage.getItem("gwk_logged_id");
             let savedName = localStorage.getItem("gwk_logged_name");
@@ -533,6 +537,10 @@
             let loginIdInput = document.getElementById('loginId');
             if (boundId && !loginIdInput.value) {
                 loginIdInput.value = boundId;
+            }
+            let loginPassInput = document.getElementById('loginPass');
+            if (savedPass && !loginPassInput.value) {
+                loginPassInput.value = savedPass;
             }
 
             let banner = document.getElementById('activeSessionBanner');
@@ -911,7 +919,6 @@ function muatRiwayatPribadi(id) {
                 html5QrcodeScanner.clear().catch(e => {});
             }
             bersihkanSesiAktif();
-            document.getElementById('loginPass').value = "";
             document.getElementById('loginError').style.display = "none";
             siapkanFormLoginDenganSesi();
         }
