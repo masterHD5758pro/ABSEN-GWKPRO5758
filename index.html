@@ -443,11 +443,21 @@
         let isSubmittingScan = false;
         let inactivityTimer;
 
-        function resetInactivityTimer
-
-        ['mousemove', 'mousedown', 'keypress', 'touchstart', 'scroll'].forEach(evt => {
-            window.addEventListener(evt, resetInactivityTimer, { passive: true });
-        });
+        function resetInactivityTimer() {
+            const loginSection = document.getElementById('loginSection');
+            if (loginSection && !loginSection.classList.contains('hidden')) {
+                return;
+            }
+            if (!isSesiMasihAktif()) {
+                siapkanFormLoginDenganSesi();
+                return;
+            }
+            clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(() => {
+                alert("Sesi Anda telah berakhir karena tidak ada aktivitas selama " + WAKTU_TIMEOUT_MENIT + " menit. Silakan login kembali.");
+                logout();
+            }, TIMEOUT_DURATION);
+        }
 
         function togglePasswordVisibility() {
             let passInput = document.getElementById('loginPass');
