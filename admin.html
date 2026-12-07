@@ -475,7 +475,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzX_wJBBNd9ys9xUWVwYhiDsvS-YI1mFdz6LL4eaXjvjWQOcfv4toeKudVCw0zqUK8e/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw14VM2gwDSmRYyRZMMnpgle1DfnW5_4sKefNwLQyhm9hQPQDgFk9yy9HYigrthyyo0/exec";
     const ADMIN_SESSION_KEY = "gwk_admin_pin_session";
 
     // Timeout Inaktivitas Admin (5 Menit)
@@ -638,7 +638,7 @@
       e.preventDefault();
       const pin = loginPinEl.value.trim();
 
-      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbz...")) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbw...")) {
         showStatus(loginStatusEl, "error", "URL Google Apps Script belum diisi pada variabel APPS_SCRIPT_URL.");
         return;
       }
@@ -902,7 +902,7 @@
       const mode = modeEl.value;
       const note = noteEl.value.trim() || "Input manual oleh admin";
 
-      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbz...")) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbw...")) {
         showStatus(statusBoxEl, "error", "URL Google Apps Script belum diisi pada variabel APPS_SCRIPT_URL.");
         return;
       }
@@ -971,7 +971,7 @@
     });
 
     async function muatDaftarKaryawan() {
-      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbz...")) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("AKfycbw...")) {
         employeeSelectEl.innerHTML = '<option value="">-- Pilih cepat atau ketik ID --</option>';
         return;
       }
