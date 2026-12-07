@@ -556,7 +556,7 @@
 
         window.addEventListener("DOMContentLoaded", function() {
             if ('serviceWorker' in navigator) {
-             navigator.serviceWorker.register('sw-karyawan.js', { scope: './index.html' }).catch(() => {});
+             navigator.serviceWorker.register('sw-karyawan.js', { scope: './' }).catch(() => {});
             }
 
             if (isSesiMasihAktif()) {
