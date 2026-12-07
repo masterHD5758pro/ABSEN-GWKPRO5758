@@ -445,7 +445,8 @@
 
         function resetInactivityTimer() {
             if (!isSesiMasihAktif()) {
-                siapkanFormLoginDenganSesi();
+                   alert("Sesi aktif 5 menit telah berakhir. Silakan login kembali untuk melanjutkan scan.");
+                    siapkanFormLoginDenganSesi();
                 return;
             }
             clearTimeout(inactivityTimer);
