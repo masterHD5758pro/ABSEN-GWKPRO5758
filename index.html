@@ -361,7 +361,7 @@
         <div class="form-group">
             <label for="loginPass">Password:</label>
             <div class="password-container">
-                 <input type="password" id="loginPass" placeholder="Masukkan password" autocomplete="off" data-lpignore="true">
+                 <input type="password" id="loginPass" placeholder="Masukkan password" autocomplete="off">
                 <span class="toggle-password" onclick="togglePasswordVisibility()">😴</span>
             </div>
         </div>
@@ -657,7 +657,7 @@
                         return;
                     }
 
-                    simpanSesiLogin(id, data.nama || id);
+                    simpanSesiLogin(id, data.nama || id, pass);
                     loggedInId = id;
                     loggedInName = data.nama || id;
                     document.getElementById('loginPass').value = "";
